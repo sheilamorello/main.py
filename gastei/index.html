@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <title>Gastei</title>
-<meta name="claude:search" content="Controle de gastos pessoais em português. A pessoa escreve o que gastou em uma frase, como mercado 130 ou uber 23,50 ontem, e a página separa valor, categoria, data e forma de pagamento. Também anota dinheiro que entrou. Mostra saldo do mês, total de hoje e da semana, categorias em barras coloridas, limite mensal, gastos repetidos e histórico editável. Visual branco, com botão de mais. Expense tracker, spending log, budget app.">
+<meta name="claude:search" content="Controle de gastos pessoais em português. A pessoa escreve o que gastou em uma frase, como mercado 130 ou uber 23,50 ontem, e a página separa valor, categoria, data e forma de pagamento. Também anota dinheiro que entrou. Mostra saldo do mês, total de hoje e da semana, categorias em barras coloridas, limite mensal, gastos repetidos, contas a vencer, faturas de cartão e leitura de recibos do Gmail. Visual branco, com botão de mais. Expense tracker, spending log, budget app.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rethink+Sans:wght@400;600;800&display=swap">
 <style>
@@ -30,7 +30,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;min-height:
 #aviso{background:var(--soft);padding:12px 16px;text-align:center;font-size:15px}
 nav{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:10px;z-index:4}
 nav div{display:flex;gap:2px;padding:6px;border-radius:34px;background:var(--bg);border:1px solid var(--line);box-shadow:0 6px 24px #0002}
-nav button{display:grid;place-items:center;padding:0;width:72px;height:52px;border-radius:26px;background:none}nav button[aria-current=page]{background:var(--soft)}
+nav button{display:grid;place-items:center;padding:0;width:60px;height:52px;border-radius:26px;background:none}nav button[aria-current=page]{background:var(--soft)}
 #mais{width:66px;height:66px;border-radius:33px;background:var(--key);color:var(--onkey);box-shadow:0 6px 24px #0003}
 nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .ok{background:var(--key);color:var(--onkey);font-weight:800}
@@ -40,7 +40,12 @@ dialog label{display:block;margin-top:12px;font-weight:600}dialog .f{font-weight
 .acts{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}.acts .ok{margin-left:auto}.del{color:var(--bad)}.err{color:var(--bad);margin-top:10px}
 #toast{position:fixed;left:50%;bottom:calc(98px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:#1b2326;color:#fff;border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:8px;min-height:54px;z-index:5}
 #toast button{background:none;color:#8fd0ea}
-@media(max-width:359px){nav button{width:58px}}
+@media(max-width:359px){nav button{width:50px}}
+.box{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}.box .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.box p{margin-top:4px}
+.it{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}.it .row{border:0}.it>button:last-child{flex:none;padding:0 12px;font-size:15px}.late{color:var(--bad)!important;font-weight:600}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}#vence{width:100%;text-align:left;margin-top:14px;padding:12px 16px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#di{width:min(560px,calc(100vw - 24px));max-height:88vh}.im{border-top:1px solid var(--line);padding:12px 0}.im .h{display:flex;gap:10px;align-items:center;margin:0}.im .h input{width:24px;height:24px;flex:none;accent-color:var(--key)}.im .duo{margin-top:8px}.im small{display:block;color:var(--mut);font-size:14px;font-weight:400;overflow-wrap:anywhere}
 </style></head><body>
 <div id="aviso" role="status" hidden></div>
 <div class="w">
@@ -53,17 +58,24 @@ dialog label{display:block;margin-top:12px;font-weight:600}dialog .f{font-weight
 <div class="t in"><span>💵 Entrou</span><b id="ne">…</b></div>
 <div class="t"><span>💸 Gastei</span><b id="nm">…</b></div>
 <div id="per"><div>Hoje<b id="nh">…</b></div><div>Nesta semana<b id="ns">…</b></div></div>
+<button id="vence" hidden></button>
 <p class="lb">Categorias</p><div id="cats"></div>
 </section>
 <section id="v_lista" hidden>
 <div class="tools"><input class="f" id="busca" type="search" placeholder="Buscar neste mês" aria-label="Buscar neste mês"><button id="csv" hidden>Baixar CSV</button></div>
 <button id="tf" hidden style="margin-top:10px"></button>
 <div id="lista"></div></section>
+<section id="v_contas" hidden>
+<div class="btns" style="margin-top:22px"><button class="ok" id="mail" hidden>Buscar no meu e-mail</button><button id="nconta">Nova conta</button></div>
+<div id="contas"></div>
+<p class="lb">Cartões de crédito</p><div id="cartoes"></div><button id="ncartao">Novo cartão</button>
+</section>
 <section id="v_analise" hidden><div id="lim" style="margin-top:28px"></div><div id="rep"></div><div id="cmp"></div></section>
 </main></div>
 <nav aria-label="Telas"><div>
 <button data-v="inicio" aria-label="Início"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10"/></svg></button>
 <button data-v="lista" aria-label="Lista de lançamentos"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+<button data-v="contas" aria-label="Contas e cartões"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/></svg></button>
 <button data-v="analise" aria-label="Análise"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg></button></div>
 <button id="mais" aria-label="Anotar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></nav>
 <dialog id="da" aria-labelledby="dat"><form id="q"><h2 id="dat">O que você gastou?</h2>
@@ -82,6 +94,22 @@ dialog label{display:block;margin-top:12px;font-weight:600}dialog .f{font-weight
 <label>Quanto você quer gastar, no máximo<input class="f" id="l_v" inputmode="decimal" placeholder="3.000"></label>
 <p class="mut" style="margin-top:8px">Vale para todos os meses. Deixe vazio para tirar o limite.</p><p class="err" id="l_e" role="alert"></p>
 <div class="acts"><button type="button" id="l_n">Cancelar</button><button class="ok">Salvar</button></div></form></dialog>
+<dialog id="dc" aria-labelledby="dct"><form id="cf"><h2 id="dct">Conta</h2>
+<label>Nome<input class="f" id="c_n" maxlength="80" placeholder="Luz"></label>
+<label>Valor<input class="f" id="c_v" inputmode="decimal" placeholder="Pode deixar vazio até chegar"></label>
+<label>Vencimento<input class="f" id="c_t" type="date"></label>
+<label>Tipo<select class="f" id="c_k"><option value="consumo">Conta de consumo</option><option value="boleto">Outro boleto</option><option value="fatura">Fatura de cartão</option></select></label>
+<p class="err" id="c_e" role="alert"></p>
+<div class="acts"><button type="button" class="del" id="c_x">Apagar</button><button type="button" id="c_c">Cancelar</button><button class="ok">Salvar</button></div></form></dialog>
+<dialog id="dk" aria-labelledby="dkt"><form id="kf"><h2 id="dkt">Cartão</h2>
+<label>Nome<input class="f" id="k_n" maxlength="40" placeholder="Nubank"></label>
+<div class="duo"><label>Fecha no dia<input class="f" id="k_f" inputmode="numeric"></label><label>Vence no dia<input class="f" id="k_d" inputmode="numeric"></label></div>
+<div class="duo"><label>Limite<input class="f" id="k_l" inputmode="decimal" placeholder="Opcional"></label><label>Últimos 4 dígitos<input class="f" id="k_u" inputmode="numeric" maxlength="5" placeholder="Opcional"></label></div>
+<p class="err" id="k_e" role="alert"></p>
+<div class="acts"><button type="button" class="del" id="k_x">Apagar</button><button type="button" id="k_c">Cancelar</button><button class="ok">Salvar</button></div></form></dialog>
+<dialog id="di" aria-labelledby="dit"><form id="if"><h2 id="dit">Encontrei no seu e-mail</h2><p class="mut" id="i_s" style="margin:6px 0 12px" role="status"></p><div id="i_l"></div>
+<label class="h" id="i_o" style="display:flex;gap:10px;align-items:center;font-weight:400"><input type="checkbox" id="i_g" style="width:22px;height:22px;flex:none">Não mostrar de novo o que eu deixar desmarcado</label>
+<p class="err" id="i_e" role="alert"></p><div class="acts"><button type="button" id="i_c">Fechar</button><button class="ok" id="i_b">Adicionar marcados</button></div></form></dialog>
 <div id="toast" role="status" hidden><span id="tm"></span><button id="tb">Desfazer</button></div>
 <script>
 {
@@ -122,11 +150,12 @@ const catDe=d=>{const n=norm(d).trim(),a=cfg.aprendidas;
  let best='Outros',len=0;
  for(const[k,r]of Object.entries(CATS))if(r){const m=n.match(new RegExp('(?:^|[^a-z0-9])('+r+')(?![a-z0-9])'));if(m&&m[1].length>len){best=k;len=m[1].length}}
  return best};
+const cartoes=()=>dados['cartoes/lista']||[];
 const NUM='\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?';
 const cents=s=>{s=s.trim().replace(/^r\$\s*/i,'');if(!new RegExp('^(?:'+NUM+')$').test(s))return null;
  s=/^\d{1,3}(\.\d{3})+(,|$)/.test(s)?s.replace(/\./g,'').replace(',','.'):s.replace(',','.');return Math.round(parseFloat(s)*100)};
 function ler1(orig){
- let t=orig.normalize('NFC'),data=hoje(),pag='',vezes=1,cada=false,v=null;
+ let t=orig.normalize('NFC'),data=hoje(),pag='',cartao='',vezes=1,cada=false,v=null;
  const tira=re=>{const m=norm(t).match(re);if(m)t=t.slice(0,m.index)+' '+t.slice(m.index+m[0].length);return m};
  let m;
  if(tira(/\banteontem\b/))data=plusD(data,-2);
@@ -143,7 +172,8 @@ function ler1(orig){
  else if(m=tira(/\b(?:n[oa] )?(domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:-feira| feira)?(?: passad[oa])?\b(?! via)/)){
   const w=['domingo','segunda','terca','quarta','quinta','sexta','sabado'].indexOf(m[1]);data=plusD(data,-((new Date().getDay()-w+7)%7||7))}
  if(m=tira(/\b(?:em )?(\d{1,2}) ?(?:x\b|vezes\b|parcelas\b)(?: de\b)?/)){vezes=+m[1];cada=/ de$/.test(m[0]);if(vezes<1||vezes>48)return{erro:'Dá para parcelar de 1 a 48 vezes'}}
- for(const[r,p]of[[/\b(?:(?:n[oa]|com|de|por) )?pix\b/,'Pix'],[/\b(?:no |com )?(?:cartao (?:de )?)?debito\b/,'Débito'],[/\b(?:no |com )?(?:cartao (?:de )?)?credito\b/,'Crédito'],[/\b(?:no |com )?cartao\b/,'Crédito'],[/\b(?:em |com |no )?dinheiro\b/,'Dinheiro'],[/\b(?:no |por )?boleto\b/,'Boleto'],[/\b(?:no |com )?(?:vale(?: refeicao| alimentacao)?|vr|va)\b/,'Vale']])if(tira(r)){pag=p;break}
+ for(const c of cartoes()){const n=norm(c.nome).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');if(n&&tira(new RegExp('\\b(?:no |na |com )?(?:cartao |credito )*(?:do |da )?'+n+'(?![a-z0-9])'))){cartao=c.id;tira(/\b(?:no |com )?(?:cartao(?: de)? ?)?(?:credito|cartao)\b/);pag='Crédito';break}}
+ if(!pag)for(const[r,p]of[[/\b(?:(?:n[oa]|com|de|por) )?pix\b/,'Pix'],[/\b(?:no |com )?(?:cartao (?:de )?)?debito\b/,'Débito'],[/\b(?:no |com )?(?:cartao (?:de )?)?credito\b/,'Crédito'],[/\b(?:no |com )?cartao\b/,'Crédito'],[/\b(?:em |com |no )?dinheiro\b/,'Dinheiro'],[/\b(?:no |por )?boleto\b/,'Boleto'],[/\b(?:no |com )?(?:vale(?: refeicao| alimentacao)?|vr|va)\b/,'Vale']])if(tira(r)){pag=p;break}
  if(m=tira(/\b(\d+) reais e (\d{1,2})(?: centavos)?\b/))v=m[1]*100+ +m[2];
  else if(m=tira(/\b(\d+(?:[.,]\d+)?) mil(?: reais)?\b/))v=Math.round(parseFloat(m[1].replace(',','.'))*1e5);
  else if(m=tira(new RegExp('r\\$ ?('+NUM+')(?![\\d.,]*\\d)'))||tira(new RegExp('(?<![\\d.,])('+NUM+') ?(?:reais|real|conto)\\b')))v=cents(m[1]);
@@ -155,7 +185,7 @@ function ler1(orig){
  let a;do{a=t;t=t.replace(/^(?:eu|gastei|paguei|comprei|foi|foram|deu|custou|no|na|nos|nas|com|de|em|por|do|da|e|um|uma)(?=\s|$)\s*/i,'').replace(/(?:^|\s)(?:no|na|com|de|em|por|do|da|e|foi|deu|custou|paguei|gastei)$/i,'').replace(/^[\s,.;:-]+|[\s,.;:-]+$/g,'')}while(a!==t);
  t=t.slice(0,120);const desc=t?t[0].toUpperCase()+t.slice(1):'Sem descrição';
  const total=cada?v*vezes:v;if(total<vezes)return{erro:'Valor baixo demais para parcelar'};
- return{desc,v:total,data,pag,vezes,cat:veio?'Entrada':catDe(desc)}}
+ return{desc,v:total,data,pag,...(cartao?{cartao}:{}),vezes,cat:veio?'Entrada':catDe(desc)}}
 function ler(s){
  const tem=x=>{const r=ler1(x);return!r.erro};
  const out=[];
@@ -165,7 +195,7 @@ function ler(s){
   for(const p of ps){if(ac&&tem(ac)&&tem(p)){out.push(ac);ac=p}else ac=ac?ac+' e '+p:p}
   if(ac)out.push(ac)}
  return out.map(x=>({txt:x,...ler1(x)}))}
-const parcelas=g=>{const n=g.vezes,base=Math.floor(g.v/n);return Array.from({length:n},(_,i)=>({desc:g.desc,v:i?base:g.v-base*(n-1),data:plusM(g.data,i),pag:g.pag,cat:g.cat,...(n>1?{parc:(i+1)+'/'+n}:{})}))};
+const parcelas=g=>{const n=g.vezes,base=Math.floor(g.v/n);return Array.from({length:n},(_,i)=>({desc:g.desc,v:i?base:g.v-base*(n-1),data:plusM(g.data,i),pag:g.pag,cat:g.cat,...(g.cartao?{cartao:g.cartao}:{}),...(n>1?{parc:(i+1)+'/'+n}:{})}))};
 
 // ---------- Onde fica guardado ----------
 const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -176,20 +206,21 @@ function lojaLocal(){
  const ev=m=>subs[m]?.(Object.entries(mem.meses[m]||{}).map(([id,g])=>({id,...g})));
  le();addEventListener('storage',()=>{le();Object.keys(subs).forEach(ev);cs?.(mem.cfg)});
  return{sub(m,cb){subs[m]=cb;ev(m);return()=>delete subs[m]},
- async put(m,id,g){le();(mem.meses[m]??={})[id]=g;grava();ev(m)},async del(m,id){le();delete mem.meses[m]?.[id];grava();ev(m)},
+ async put(m,id,g){le();(mem.meses[m]??={})[id]=g;grava();ev(m)},async del(m,id){le();delete mem.meses[m]?.[id];grava();ev(m)},async get(m){le();return Object.entries(mem.meses[m]||{}).map(([id,g])=>({id,...g}))},
  cfg(cb){cs=cb;cb(mem.cfg)},async setCfg(c){le();mem.cfg=c;grava();cs(c)}}}
 function lojaDb(db,uid){
- const base='data/users/'+uid+'/',col=m=>db.collection(base+m+'/gastos');
+ const base='data/users/'+uid+'/',col=m=>db.collection(base+(m.includes('/')?m:m+'/gastos'));
  return{sub(m,cb,err){return col(m).onSnapshot(s=>cb(s.docs.map(d=>({...d.data(),id:d.id})),s.metadata.fromCache),err)},
- put:(m,id,g)=>col(m).doc(id).set(g),del:(m,id)=>col(m).doc(id).delete(),
+ put:(m,id,g)=>col(m).doc(id).set(g),del:(m,id)=>col(m).doc(id).delete(),get:async m=>(await col(m).get()).docs.map(d=>({...d.data(),id:d.id})),
  cfg(cb,err){db.doc(base+'config').onSnapshot(s=>{if(s.exists||!s.metadata.fromCache)cb(s.data()||{},s.metadata.fromCache)},err)},
  setCfg:c=>db.doc(base+'config').set(c)}}
 let loja=null;const dados={},subs={},pend={};
+const mAnt=(m,n=1)=>mesDe(plusM(m+'-01',-n));
 let ver=mesDe(hoje()),tela='inicio',filtro='',editando=null;
 const aviso=s=>{$('aviso').textContent=s||'';$('aviso').hidden=!s};
 const falhou=e=>{aviso(e?.code==='quota_exceeded'?'O espaço acabou. Apague alguns gastos antigos para continuar anotando.':'A conexão com os seus gastos caiu. Recarregue a página para continuar.')};
 function assinar(){
- if(!loja)return;const h=hoje(),quer=new Set([mesDe(h),mesDe(plusM(h.slice(0,8)+'01',-1)),ver,mesDe(plusM(ver+'-01',-1))]);
+ if(!loja)return;const h=hoje(),quer=new Set([mesDe(h),mesDe(plusM(h.slice(0,8)+'01',-1)),ver,mAnt(ver),mAnt(ver,2),'cartoes/lista',mesDe(h)+'/contas',mAnt(mesDe(h))+'/contas',mAnt(mesDe(h),-1)+'/contas',ver+'/contas',mAnt(ver)+'/contas']);
  for(const m in subs)if(!quer.has(m)){clearTimeout(pend[m]);subs[m]();delete subs[m];delete dados[m]}
  for(const m of quer)if(!subs[m]){
   subs[m]=()=>{};
@@ -206,8 +237,9 @@ function meses(){const h=mesDe(hoje())+'-01',l=[];for(let i=12;i>=-36;i--)l.push
  const k=l.join();if($('mes').dataset.k!==k){$('mes').dataset.k=k;$('mes').innerHTML=l.map(m=>`<option value="${m}">${nomeMes(m)}</option>`).join('')}$('mes').value=ver}
 function pinta(){
  const h=hoje(),mh=mesDe(h),ini=plusD(h,-((day(h).getDay()+6)%7)),ma=mesDe(ini);
- meses();for(const v of['inicio','lista','analise'])$('v_'+v).hidden=v!==tela;
+ meses();for(const v of['inicio','lista','contas','analise'])$('v_'+v).hidden=v!==tela;
  document.querySelectorAll('nav [data-v]').forEach(b=>b.dataset.v===tela?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ pintaContas(h,mh);
  const at=dados[mh],ant=ma===mh?[]:dados[ma];
  $('per').hidden=ver!==mh;
  txt('nh',at?brl(soma(saidas(at).filter(g=>g.data===h))):'…');
@@ -221,11 +253,11 @@ function pinta(){
  $('cats').innerHTML=ord.map(([c,v])=>`<button class="cat" data-c="${esc(c)}"><i style="width:${Math.max(4,v/mx*100)}%;background:var(--c${Math.max(0,nomes.indexOf(c))%5})"></i><span>${EMO[c]||'📦'} ${esc(c)}</span><b>${brl(v)}</b></button>`).join('')||'<p class="empty">Nada anotado neste mês. Toque no + e escreva do jeito que você falaria.</p>';
  // lista
  const b=norm($('busca').value).trim();
- const vis=rs.filter(g=>(!filtro||g.cat===filtro)&&(!b||norm([g.desc,g.cat,g.pag].join(' ')).includes(b))).sort((x,y)=>x.data<y.data?1:x.data>y.data?-1:(y.em||0)-(x.em||0));
+ const vis=rs.filter(g=>(!filtro||g.cat===filtro)&&(!b||norm([g.desc,g.cat,comoPagou(g)].join(' ')).includes(b))).sort((x,y)=>x.data<y.data?1:x.data>y.data?-1:(y.em||0)-(x.em||0));
  $('tf').hidden=!filtro;txt('tf','Só '+filtro+'. Ver tudo');
  let html='',ult='';
  for(const g of vis){if(g.data!==ult){ult=g.data;const sd=soma(saidas(vis.filter(x=>x.data===ult)));html+=`<h3 class="lb"><span>${esc(nomeDia(ult))}</span><span>${sd?brl(sd):''}</span></h3>`}
-  html+=`<button class="row" data-id="${esc(g.id)}"><span class="e">${EMO[g.cat]||'📦'}</span><span>${esc(g.desc)}<small>${esc([g.cat,g.pag,g.parc&&'parcela '+g.parc].filter(Boolean).join(', '))}</small></span><b${entra(g)?' class="pos"':''}>${entra(g)?'+':''}${brl(+g.v||0)}</b></button>`}
+  html+=`<button class="row" data-id="${esc(g.id)}"><span class="e">${EMO[g.cat]||'📦'}</span><span>${esc(g.desc)}<small>${esc([g.cat,comoPagou(g),g.parc&&'parcela '+g.parc].filter(Boolean).join(', '))}</small></span><b${entra(g)?' class="pos"':''}>${entra(g)?'+':''}${brl(+g.v||0)}</b></button>`}
  $('lista').innerHTML=html||`<p class="empty">${rs.length?'Nada encontrado com esse filtro.':'Nada anotado neste mês.'}</p>`;
  // análise
  const L=cfg.limite;
@@ -239,9 +271,30 @@ function pinta(){
   if(Object.keys(P).length)cm=[...new Set([...Object.keys(A),...Object.keys(P)])].map(c=>[c,(A[c]||0)-(P[c]||0)]).sort((x,y)=>y[1]-x[1]).map(([c,d])=>lin(EMO[c]||'📦',c,brl(P[c]||0)+' antes, '+brl(A[c]||0)+' agora',d?(d>0?'+':'-')+brl(Math.abs(d)):'igual')).join('');
   $('cmp').innerHTML=`<h2 style="margin-top:34px">Comparado com ${nomeMes(mp).split(' ')[0].toLowerCase()}</h2>`+(cm?(ver===mh?`<p class="mut">Os dois meses até o dia ${D}.</p>`:'')+cm:'<p class="empty">Não há gastos no mês anterior para comparar.</p>')}
  else $('cmp').innerHTML=''}
+const comoPagou=g=>cartoes().find(c=>c.id===g.cartao)?.nome||g.pag;
+const diaMes=s=>s.slice(8)+'/'+s.slice(5,7);
+const diaEm=(m,d)=>m+'-'+p2(Math.min(d,new Date(+m.slice(0,4),+m.slice(5),0).getDate()));
+// compras do dia do fechamento em diante caem na fatura seguinte
+function ciclo(c,m){const fm=c.vence>c.fecha?m:mAnt(m);return{de:diaEm(mAnt(fm),c.fecha),ate:plusD(diaEm(fm,c.fecha),-1),vence:diaEm(m,c.vence)}}
+function pintaContas(h,mh){
+ const prox=plusD(h,7),abertas=[mAnt(mh),mh,mAnt(mh,-1)].flatMap(m=>dados[m+'/contas']||[]).filter(c=>!c.pago&&c.venc<=prox),atr=abertas.filter(c=>c.venc<h);
+ $('vence').hidden=!abertas.length;
+ $('vence').innerHTML=abertas.length?`<b>${abertas.length} ${abertas.length>1?'contas':'conta'}</b> para pagar até ${diaMes(prox)}${atr.length?`, <span class="late">${atr.length} ${atr.length>1?'vencidas':'vencida'}</span>`:''}. Total de ${brl(soma(abertas))}.`:'';
+ const cs=dados[ver+'/contas'],an=dados[mAnt(ver)+'/contas']||[];
+ if(!cs){$('contas').innerHTML='<p class="empty">Carregando…</p>';$('cartoes').innerHTML='';return}
+ const l=[...cs].sort((a,b)=>a.venc<b.venc?-1:1),ab=soma(l.filter(c=>!c.pago)),pg=soma(l.filter(c=>c.pago));
+ const nome=c=>norm(c.nome),falta=an.filter((c,i)=>c.tipo!=='boleto'&&!cs.some(x=>nome(x)===nome(c))&&an.findIndex(x=>nome(x)===nome(c))===i);
+ $('contas').innerHTML=`<p class="lb"><span>Vencem em ${nomeMes(ver).split(' ')[0].toLowerCase()}</span></p>`+(l.length?`<div class="t"><span>A pagar</span><b>${brl(ab)}</b></div>${pg?`<p class="mut" style="padding:0 16px 6px">Já pago: ${brl(pg)}</p>`:''}`:'<p class="empty">Nenhuma conta neste mês. Adicione uma ou busque no e-mail.</p>')+
+ l.map(c=>`<div class="it"><button class="row" data-id="${esc(c.id)}"><span>${esc(c.nome)}<small class="${!c.pago&&c.venc<h?'late':''}">${c.pago?'Paga, vencia':c.venc<h?'Venceu':c.venc===h?'Vence hoje,':'Vence'} ${diaMes(c.venc)}${c.tipo==='fatura'?', fatura de cartão':''}</small></span><b>${c.v?brl(c.v):'sem valor'}</b></button><button data-pg="${esc(c.id)}">${c.pago?'Desfazer':'Paguei'}</button></div>`).join('')+
+ (falta.length?`<p class="lb">Vieram no mês passado e ainda não estão aqui</p>`+falta.map(c=>`<div class="it"><button class="row" data-ft="${esc(c.id)}"><span>${esc(c.nome)}<small>Venceu ${diaMes(c.venc)}${c.v?', '+brl(c.v):''}</small></span></button><button data-ft="${esc(c.id)}">Adicionar</button></div>`).join(''):'');
+ const ks=dados['cartoes/lista'],tres=[ver,mAnt(ver),mAnt(ver,2)].map(m=>dados[m]);
+ $('cartoes').innerHTML=!ks||tres.some(x=>!x)?'<p class="empty">Carregando…</p>':ks.map(k=>{
+  const z=ciclo(k,ver),v=soma(saidas(tres.flat()).filter(g=>g.cartao===k.id&&g.data>=z.de&&g.data<=z.ate));
+  const ft=cs.find(c=>c.tipo==='fatura'&&c.v&&norm(c.nome).includes(norm(k.nome))),dif=ft?ft.v-v:0;
+  return `<div class="box"><div class="top"><h2>${esc(k.nome)}</h2><b>${brl(v)}</b></div><p class="mut">Anotado na fatura que vence ${diaMes(z.vence)}, com compras de ${diaMes(z.de)} a ${diaMes(z.ate)}.</p>${k.limite?`<span class="bar${v>k.limite?' over':''}"><i style="width:${Math.min(100,v/k.limite*100)}%"></i></span><p class="mut">Limite de ${brl(k.limite)}</p>`:''}${ft?`<p>A fatura veio em <b>${brl(ft.v)}</b>. ${dif>0?`Faltam ${brl(dif)} sem anotar.`:dif<0?`Você anotou ${brl(-dif)} a mais.`:'Bate com o que você anotou.'}</p>`:''}<div class="btns">${dif>0?`<button data-dif="${esc(k.id)}">Anotar a diferença</button>`:''}<button data-ed="${esc(k.id)}">Editar cartão</button></div></div>`}).join('')||'<p class="empty">Cadastre um cartão e escreva o nome dele ao anotar: mercado 130 no Nubank.</p>'}
 function previa(){
  const s=$('txt').value.trim();if(!s){$('prev').textContent='Pode juntar vários com vírgula: mercado 130, uber 23,50 ontem. Também vale tênis 600 em 3x no crédito ou recebi 200 da Ana.';return}
- $('prev').innerHTML=ler(s).map(g=>g.erro?`<div>${esc(g.txt)}: ${esc(g.erro.toLowerCase())}</div>`:`<div>${EMO[g.cat]} <b>${brl(g.v)}</b> ${esc([g.desc,g.cat,g.data===hoje()?'hoje':nomeDia(g.data).toLowerCase(),g.pag,g.vezes>1&&g.vezes+' parcelas'].filter(Boolean).join(', '))}</div>`).join('')}
+ $('prev').innerHTML=ler(s).map(g=>g.erro?`<div>${esc(g.txt)}: ${esc(g.erro.toLowerCase())}</div>`:`<div>${EMO[g.cat]} <b>${brl(g.v)}</b> ${esc([g.desc,g.cat,g.data===hoje()?'hoje':nomeDia(g.data).toLowerCase(),comoPagou(g),g.vezes>1&&g.vezes+' parcelas'].filter(Boolean).join(', '))}</div>`).join('')}
 let tt,desf;
 function toast(m,f){clearTimeout(tt);$('tm').textContent=m;desf=f;$('tb').hidden=!f;$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,8000)}
 $('tb').onclick=async()=>{const f=desf;$('toast').hidden=true;try{await f?.()}catch{toast('Não consegui desfazer. Tente de novo.',f)}};
@@ -264,14 +317,14 @@ $('mais').onclick=()=>{previa();$('da').showModal();$('txt').focus()};$('q_n').o
 $('tf').onclick=()=>{filtro='';pinta()};
 $('cats').onclick=e=>{const b=e.target.closest('.cat');if(b){filtro=b.dataset.c;$('busca').value='';vai('lista')}};
 $('e_c').innerHTML=Object.keys(CATS).map(c=>`<option value="${c}">${EMO[c]} ${c}</option>`).join('');
-$('e_p').innerHTML='<option value="">Não informado</option>'+PAGS.map(c=>`<option>${c}</option>`).join('');
 const campo=c=>(c/100).toLocaleString('pt-BR',{minimumFractionDigits:2});
-function abre(g,vals){editando=g;const x=vals||{d:g.desc,v:campo(g.v),c:g.cat,t:g.data,p:g.pag||''};for(const k in x)$('e_'+k).value=x[k];$('e_e').textContent='';$('dg').showModal()}
+const opPag=()=>$('e_p').innerHTML='<option value="">Não informado</option>'+PAGS.map(c=>`<option>${c}</option>`).join('')+cartoes().map(c=>`<option value="c:${esc(c.id)}">${esc(c.nome)}</option>`).join('');
+function abre(g,vals){editando=g;opPag();const x=vals||{d:g.desc,v:campo(g.v),c:g.cat,t:g.data,p:cartoes().some(c=>c.id===g.cartao)?'c:'+g.cartao:g.pag||''};for(const k in x)$('e_'+k).value=x[k];$('e_e').textContent='';$('dg').showModal()}
 $('lista').onclick=e=>{const b=e.target.closest('.row'),g=b&&dados[ver].find(x=>x.id===b.dataset.id);if(g)abre(g)};
 $('e_n').onclick=()=>$('dg').close();$('l_n').onclick=()=>$('dl').close();$('dg').onclose=()=>editando=null;
 $('ef').onsubmit=async e=>{e.preventDefault();const g=editando,v=cents($('e_v').value),data=$('e_t').value,desc=$('e_d').value.trim()||'Sem descrição',cat=$('e_c').value;
  if(!v)return $('e_e').textContent='Confira o valor. Exemplo: 23,50';if(!data)return $('e_e').textContent='Escolha a data.';
- const de=mesDe(g.data),pa=mesDe(data),n={...limpo(g),desc,v,data,cat,pag:$('e_p').value};
+ const de=mesDe(g.data),pa=mesDe(data),pp=$('e_p').value,n={...limpo(g),desc,v,data,cat,pag:pp.startsWith('c:')?'Crédito':pp};if(pp.startsWith('c:'))n.cartao=pp.slice(2);else delete n.cartao;
  try{await loja.put(pa,g.id,n);if(pa!==de)await loja.del(de,g.id);$('dg').close();toast('Atualizado.');
   if(cat!==g.cat&&cfgOk&&desc!=='Sem descrição')await loja.setCfg({...cfg,aprendidas:{...cfg.aprendidas,[norm(desc)]:cat}}).catch(()=>{})}
  catch{$('e_e').textContent='Não consegui salvar. Tente de novo.'}};
@@ -279,11 +332,115 @@ $('e_x').onclick=async()=>{const g=editando,m=mesDe(g.data);try{await loja.del(m
 $('lim').onclick=e=>{if(e.target.id==='lb'){$('l_v').value=cfg.limite?campo(cfg.limite):'';$('l_e').textContent='';$('dl').showModal()}};
 $('lf').onsubmit=async e=>{e.preventDefault();const s=$('l_v').value.trim(),v=s?cents(s):0;if(s&&!v)return $('l_e').textContent='Confira o valor. Exemplo: 3.000';
  const c={...cfg};if(v)c.limite=v;else delete c.limite;try{await loja.setCfg(c);$('dl').close()}catch{$('l_e').textContent='Não consegui salvar. Tente de novo.'}};
+// ---------- Contas ----------
+let conta=null,cartao=null;
+const semErro=(f,onde)=>async(...a)=>{try{await f(...a)}catch(x){if(x?.code==='quota_exceeded')falhou(x);onde?$(onde).textContent='Não consegui salvar. Tente de novo.':toast('Não consegui salvar. Tente de novo.')}};
+function abreConta(c){if(!loja)return;conta=c;$('c_n').value=c.nome||'';$('c_v').value=c.v?campo(c.v):'';$('c_t').value=c.venc||'';$('c_k').value=c.tipo||'consumo';$('c_x').hidden=!c.id;$('c_e').textContent='';$('dc').showModal()}
+$('nconta').onclick=()=>abreConta({});$('c_c').onclick=()=>$('dc').close();$('vence').onclick=()=>{ver=mesDe(hoje());assinar();vai('contas')};
+$('cf').onsubmit=e=>{e.preventDefault();semErro(async()=>{const nome=$('c_n').value.trim(),sv=$('c_v').value.trim(),v=sv?cents(sv):0,venc=$('c_t').value,c=conta;
+ if(!nome)return $('c_e').textContent='Dê um nome para a conta.';if(sv&&!v)return $('c_e').textContent='Confira o valor. Exemplo: 210,50';if(!venc)return $('c_e').textContent='Escolha o vencimento.';
+ const id=c.id||novoId(),n={...limpo(c),nome,v,venc,tipo:$('c_k').value},m=mesDe(venc)+'/contas';
+ if(n.pago&&n.gid){const o=(await loja.get(n.gm)).find(g=>g.id===n.gid);if(n.tipo==='fatura'){await loja.del(n.gm,n.gid);delete n.gid;delete n.gm}else if(o&&v)await loja.put(n.gm,n.gid,{...limpo(o),desc:nome,v})}
+ await loja.put(m,id,n);if(c.id&&mesDe(c.venc)!==mesDe(venc))await loja.del(mesDe(c.venc)+'/contas',id);$('dc').close();toast('Conta salva.')},'c_e')()};
+$('c_x').onclick=semErro(async()=>{const c=conta,m=mesDe(c.venc)+'/contas';await loja.del(m,c.id);$('dc').close();toast(c.nome+' apagada.'+(c.gid?' O gasto continua na lista.':''),()=>loja.put(m,c.id,limpo(c)))},'c_e');
+const pagar=semErro(async c=>{const m=mesDe(c.venc)+'/contas',n=limpo(c);
+ if(c.pago){if(c.gid)await loja.del(c.gm,c.gid);delete n.gid;delete n.gm;n.pago=false;await loja.put(m,c.id,n);return toast(c.nome+' voltou para a pagar.')}
+ if(!c.v){abreConta(c);return $('c_e').textContent='Preencha o valor antes de marcar como paga.'}
+ n.pago=true;
+ if(c.tipo!=='fatura'){const d=hoje(),k=catDe(c.nome);n.gm=mesDe(d);n.gid='c'+c.id;await loja.put(n.gm,n.gid,{desc:c.nome,v:c.v,data:d,cat:k==='Outros'&&c.tipo==='consumo'?'Casa':k,pag:'',em:Date.now()})}
+ await loja.put(m,c.id,n);toast(c.tipo==='fatura'?'Fatura paga. Ela não vira gasto novo, porque as compras já contam.':c.nome+' paga e anotada nos gastos.')});
+let ocupado=false;
+$('contas').onclick=async e=>{const b=e.target.closest('button');if(!b||ocupado)return;const cs=dados[ver+'/contas']||[],x=b.dataset;
+ if(x.pg){const c=cs.find(c=>c.id===x.pg);if(c){ocupado=true;await pagar(c);ocupado=false}}
+ else if(x.ft){const c=dados[mAnt(ver)+'/contas'].find(c=>c.id===x.ft);if(c)abreConta({nome:c.nome,tipo:c.tipo,venc:plusM(c.venc,1)})}
+ else if(x.id){const c=cs.find(c=>c.id===x.id);if(c)abreConta(c)}};
+// ---------- Cartões ----------
+function abreCartao(c){if(!loja)return;cartao=c;$('k_n').value=c.nome||'';$('k_f').value=c.fecha||'';$('k_d').value=c.vence||'';$('k_l').value=c.limite?campo(c.limite):'';$('k_u').value=c.final||'';$('k_x').hidden=!c.id;$('k_e').textContent='';$('dk').showModal()}
+$('ncartao').onclick=()=>abreCartao({});$('k_c').onclick=()=>$('dk').close();
+$('kf').onsubmit=e=>{e.preventDefault();semErro(async()=>{const nome=$('k_n').value.trim(),fecha=+$('k_f').value,vence=+$('k_d').value,sl=$('k_l').value.trim(),limite=sl?cents(sl):0,final=$('k_u').value.trim(),ok=d=>Number.isInteger(d)&&d>=1&&d<=31;
+ if(!nome)return $('k_e').textContent='Dê um nome para o cartão.';if(!ok(fecha)||!ok(vence))return $('k_e').textContent='Os dias vão de 1 a 31.';if(sl&&!limite)return $('k_e').textContent='Confira o limite. Exemplo: 5.000';if(final&&!/^\d{4,5}$/.test(final))return $('k_e').textContent='Digite só os últimos 4 números (5 no American Express).';
+ await loja.put('cartoes/lista',cartao.id||novoId(),{nome,fecha,vence,limite,final});$('dk').close();toast('Cartão salvo.')},'k_e')()};
+$('k_x').onclick=semErro(async()=>{const c=cartao;await loja.del('cartoes/lista',c.id);$('dk').close();toast(c.nome+' apagado. Os gastos continuam.',()=>loja.put('cartoes/lista',c.id,limpo(c)))},'k_e');
+$('cartoes').onclick=semErro(async e=>{const x=e.target.dataset,k=cartoes().find(c=>c.id===(x.ed||x.dif));if(!k)return;if(x.ed)return abreCartao(k);if(ocupado)return;
+ const z=ciclo(k,ver),v=soma(saidas([ver,mAnt(ver),mAnt(ver,2)].flatMap(m=>dados[m]||[])).filter(g=>g.cartao===k.id&&g.data>=z.de&&g.data<=z.ate)),ft=dados[ver+'/contas'].find(c=>c.tipo==='fatura'&&c.v&&norm(c.nome).includes(norm(k.nome)));
+ if(!ft||ft.v<=v)return;ocupado=true;try{const d=z.ate<hoje()?z.ate:hoje()<z.de?z.de:hoje(),id=novoId();await loja.put(mesDe(d),id,{desc:'Fatura '+k.nome+' sem detalhe',v:ft.v-v,data:d,cat:'Outros',pag:'Crédito',cartao:k.id,em:Date.now()});toast('Diferença anotada.',()=>loja.del(mesDe(d),id))}finally{ocupado=false}});
+
+// ---------- Leitura do Gmail ----------
+let mcp=null,achados=[];
+const FORN=[[/light\.com/,'Luz (Light)'],[/igua\.com/,'Água (Iguá)'],[/naturgy/,'Gás (Naturgy)'],[/claro\.com/,'Claro'],[/faturatim|\btim\b/,'TIM'],[/vivo\.com/,'Vivo'],[/enel\.com/,'Luz (Enel)'],[/unimed/,'Plano de saúde (Unimed)'],[/amil\.com/,'Plano de saúde (Amil)'],[/cedae|aguasdorio/,'Água']];
+const MES=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const real=s=>{const m=s.match(/R\$\s*(\d{1,3}(?:\.\d{3})+,\d{2}|\d+,\d{2})/);return m?cents(m[1]):0};
+const titulo=s=>s===s.toUpperCase()?s.toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase()):s;
+const doCartao=s=>{const m=s.match(/[•*xX]{2,}\s*(\d{4,5})/);return m&&cartoes().find(c=>c.final&&(c.final.endsWith(m[1])||m[1].endsWith(c.final)))?.id||''};
+function lerMail(m){
+ const vazio=/formato texto\. Por favor altere/.test(m.plaintextBody||''),bruto=((m.snippet||'')+'\n'+(vazio?'':m.plaintextBody||'')).replace(/[*|]/g,' ').replace(/https?:\/\/\S+/g,' '),t=bruto.replace(/\s+/g,' '),n=norm(t);
+ const as=m.subject||'',a=norm(as),de=String(m.sender||'').toLowerCase(),dia=iso(new Date(m.date)),base={ids:[m.id],de};
+ if(/^gastei\b/.test(a)){ // aviso enviado pelo Atalhos do iPhone: loja | valor | cartão
+  const l=(m.plaintextBody||m.snippet||'').trim().split('\n')[0].replace(/\u00a0/g,' '),p=l.split('|').map(x=>x.trim());
+  if(p.length>1){const x=p[1].match(/\d[\d.,]*/)?.[0],v=x&&cents(/[.,]\d{1,2}$/.test(x)?x.replace(/[.,](?=.*[.,]\d{1,2}$)/g,'').replace('.',','):x.replace(/[.,]/g,''));if(!v)return null;
+   const k=cartoes().find(c=>p[2]&&(norm(p[2]).includes(norm(c.nome))));return{...base,g:1,nome:p[0]||'Sem descrição',v,data:dia,pag:'Crédito',cartao:k?.id||''}}
+  const g=ler(l)[0];return g&&!g.erro?{...base,g:1,nome:g.desc,v:g.v,data:g.data===hoje()?dia:g.data,pag:g.pag,cartao:g.cartao||'',cat:g.cat}:null}
+ if(/pagamento da fatura.*(realizado|confirmado)/.test(a)){const v=real(t);return v?{...base,nome:'Fatura '+(m.nome||'do cartão'),v,data:dia,tipo:'fatura',pago:true}:null}
+ if(/parcelad|debito automatico|extrato|atraso|direto no seu|ainda nao foi paga/.test(a+' '+n.slice(0,200)))return null;
+ if(/recibo|comprovante|compra|pagamento realizado|pagamento confirmado|pedido confirmado/.test(a)){
+  const v=real(t);if(!v)return null;let nome=m.nome||de,data=dia,cat='';
+  const linhas=bruto.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(/apple\.com$/.test(de)){const i=linhas.findIndex((x,j)=>j>0&&/^Conta Apple:/.test(x));if(i>0&&linhas[i+1])nome=linhas[i+1];cat=catDe(nome);if(cat==='Outros')cat='Assinaturas';
+   const d=n.match(/(\d{1,2}) de ([a-z]+) de (\d{4})/),q=d?MES.indexOf(d[2]):-1;if(q>=0)data=d[3]+'-'+p2(q+1)+'-'+p2(d[1])}
+  const s=linhas.map(x=>x.match(/^Shopping:\s*(.+)/)?.[1]).find(Boolean);if(s&&/estacionamento/.test(n)){nome='Estacionamento '+s;cat='Transporte'}
+  const k=doCartao(t);return{...base,g:1,nome:nome.slice(0,80),v,data,pag:/mastercard|visa|elo |american express|credito/.test(n)?'Crédito':/\bpix\b/.test(n)?'Pix':'',cartao:k,cat}}
+ if(!/fatura|boleto|conta de|sua conta/.test(a))return null;
+ const forn=FORN.find(([re])=>re.test(de))?.[1],vm=t.match(/(?:no valor de|total a pagar|valor a pagar|valor total|valor)[^\d]{0,20}(\d{1,3}(?:\.\d{3})+,\d{2}|\d+,\d{2})/i),v=vm?cents(vm[1]):real(t);
+ const d=n.match(/venc\w*.{0,60}?(\d{2})\/(\d{2})\/(\d{4})/),data=d?d[3]+'-'+d[2]+'-'+d[1]:'';
+ if(!forn&&(!v||!data))return null;
+ const em=t.match(/boleto emitido por (.+?), no valor/i)||t.match(/no valor de R\$ ?[\d.,]+ ?, de (.+?), vence/i),nome=forn||(em?titulo(em[1].trim()):m.nome||de);
+ return{...base,nome:nome.slice(0,80),v,data,tipo:/cartao|fatura.*(nubank|c6|inter|itau|bradesco|santander)/.test(norm(nome)+' '+a)?'fatura':forn?'consumo':'boleto',forn:!!forn}}
+const carga=x=>{const p=x?.payload??x;return typeof p==='string'?JSON.parse(p):p||{}};
+async function buscaMail(){
+ if(!loja||!cfgOk)return toast('Ainda estou carregando. Tente em alguns segundos.');
+ achados=[];$('i_l').innerHTML='';$('i_e').textContent='';$('i_g').checked=false;$('i_o').style.display='none';$('i_b').hidden=true;$('i_s').textContent='Procurando contas e recibos dos últimos 45 dias…';$('di').showModal();
+ try{
+  const lidos=cfg.lidos||{},ths=new Map();
+  const qs=['newer_than:45d -in:sent -category:promotions subject:(fatura OR boleto OR "conta de gás" OR "conta de luz" OR "conta de água" OR "conta de energia")','newer_than:45d -in:sent -category:promotions subject:(recibo OR comprovante OR "compra aprovada" OR "compra realizada" OR "pagamento realizado" OR "pagamento confirmado")','newer_than:45d from:me subject:gastei'];
+  let cortou=false;
+  for(const query of qs){let pageToken;for(let i=0;i<4;i++){const p=carga(await mcp.callTool('Gmail','search_threads',{query,pageSize:50,view:'THREAD_VIEW_MINIMAL',...(pageToken?{pageToken}:{})}));
+   for(const t of p.threads||[])if(!(t.messages||[]).length||t.messages.some(m=>!lidos[m.id]))ths.set(t.id,1);pageToken=p.nextPageToken;if(!pageToken)break;if(i===3)cortou=true}}
+  const fila=[...ths.keys()].slice(0,80);if(ths.size>80)cortou=true;let feito=0,falhas=0;const brutos=[];
+  await Promise.all([0,1,2,3].map(async()=>{while(fila.length){const id=fila.shift();try{const t=carga(await mcp.callTool('Gmail','get_thread',{threadId:id,messageFormat:'PLAIN_TEXT'}));
+    for(const m of t.messages||[]){if(lidos[m.id])continue;const x=lerMail({...m,nome:(m.addressDisplayNames||[]).find(d=>d.emailAddress===m.sender)?.displayName});if(x)brutos.push(x)}}
+   catch(e){if(['tool_error','rate_limited','upstream_error','server_unavailable','response_too_large'].includes(e?.code))falhas++;else throw e}
+   $('i_s').textContent=`Lendo ${++feito} de ${Math.min(80,ths.size)} e-mails…`}}));
+  // o mesmo boleto costuma ser avisado várias vezes
+  brutos.sort((a,b)=>(b.forn?1:0)-(a.forn?1:0));
+  for(const x of brutos){const o=!x.g&&x.v&&x.data&&achados.find(y=>!y.g&&y.v===x.v&&y.data===x.data);if(o)o.ids.push(...x.ids);else achados.push(x)}
+  const ms=[...new Set(achados.filter(x=>x.data).map(x=>mesDe(x.data)))],ga={},ct={};
+  for(const m of ms){ga[m]=await loja.get(m);ct[m]=await loja.get(m+'/contas')}
+  achados=achados.filter(x=>!(!x.g&&x.data&&ct[mesDe(x.data)].some(c=>c.venc===x.data&&c.v===x.v)));
+  for(const x of achados){x.dup=!!x.g&&ga[mesDe(x.data)].some(g=>g.v===x.v&&Math.abs(day(g.data)-day(x.data))<=864e5*1.1);x.cat||=x.g?catDe(x.nome):''}
+  achados.sort((a,b)=>(a.g||0)-(b.g||0)||((a.data||'9')<(b.data||'9')?-1:1));
+  $('i_s').textContent=(achados.length?'Confira e desmarque o que não quiser. Nada entra sem você confirmar.':'Não encontrei contas ou recibos novos.')+(falhas?` ${falhas} e-mails não abriram.`:'')+(cortou?' Havia e-mails demais, então li só uma parte. Busque de novo depois.':'');
+  $('i_o').style.display=achados.length?'flex':'none';$('i_b').hidden=!achados.length;
+  $('i_l').innerHTML=achados.map((x,i)=>`<div class="im"><label class="h"><input type="checkbox" id="i${i}_m"${x.v&&x.data&&!x.dup?' checked':''}><span>${esc(x.nome)}<small>${esc([x.g?'Gasto':x.pago?'Já paga':'Conta a pagar',x.dup&&'parece já anotado',!x.v&&'valor só no anexo','de '+x.de].filter(Boolean).join(', '))}</small></span></label>
+<div class="duo"><input class="f" id="i${i}_v" inputmode="decimal" aria-label="Valor de ${esc(x.nome)}" placeholder="Valor" value="${x.v?campo(x.v):''}"><input class="f" id="i${i}_t" type="date" aria-label="${x.g?'Data':'Vencimento'} de ${esc(x.nome)}" value="${esc(x.data)}"></div>
+<select class="f" id="i${i}_k" style="margin-top:8px" aria-label="Tipo de ${esc(x.nome)}">${x.g?Object.keys(CATS).map(c=>`<option${c===x.cat?' selected':''}>${c}</option>`).join(''):[['consumo','Conta de consumo'],['boleto','Outro boleto'],['fatura','Fatura de cartão']].map(([k,l])=>`<option value="${k}"${k===x.tipo?' selected':''}>${l}</option>`).join('')}</select></div>`).join('')
+ }catch(e){const c=e?.code;$('i_s').textContent=['server_not_connected','needs_reauth','server_not_found','selection_required'].includes(c)?'O Gmail não está conectado. Conecte em Conectores, nas configurações do Claude, e tente de novo.':['consent_required','not_in_manifest','approval_required','blocked_by_policy'].includes(c)?'O Gastei precisa da sua permissão para ler o Gmail. Toque em buscar de novo e autorize.':'Não consegui ler o Gmail agora. Tente de novo em instantes.'}}
+$('mail').onclick=buscaMail;$('i_c').onclick=()=>$('di').close();
+$('if').onsubmit=async e=>{e.preventDefault();if(ocupado)return;const pr=[];
+ for(const[i,x]of achados.entries()){if(!$(`i${i}_m`).checked)continue;const v=cents($(`i${i}_v`).value),data=$(`i${i}_t`).value;if(!v||!data)return $('i_e').textContent=`Falta o valor ou a data de ${x.nome}.`;pr.push([x,v,data,$(`i${i}_k`).value])}
+ const ign=$('i_g').checked?achados.filter((x,i)=>!$(`i${i}_m`).checked):[];if(!pr.length&&!ign.length)return $('i_e').textContent='Marque pelo menos um item.';
+ ocupado=true;$('i_b').disabled=true;$('i_e').textContent='';
+ try{for(const[x,v,data,k]of pr){const id='m'+x.ids[0].replace(/[^\w-]/g,'');
+   if(x.g)await loja.put(mesDe(data),id,{desc:x.nome,v,data,cat:k,pag:x.pag||'',...(x.cartao?{cartao:x.cartao}:{}),em:Date.now()});else await loja.put(mesDe(data)+'/contas',id,{nome:x.nome,v,venc:data,tipo:k,pago:!!x.pago})}
+  const l={...cfg.lidos};for(const x of[...pr.map(p=>p[0]),...ign])for(const id of x.ids)l[id]=Date.now();
+  await loja.setCfg({...cfg,lidos:Object.fromEntries(Object.entries(l).filter(([,q])=>q>Date.now()-864e5*90))});
+  $('di').close();toast(pr.length?pr.length+(pr.length>1?' itens adicionados.':' item adicionado.'):'Não mostro mais esses.')}
+ catch(x){if(x?.code==='quota_exceeded')falhou(x);$('i_e').textContent='Não consegui salvar tudo. Tente de novo, nada vai duplicar.'}
+ finally{ocupado=false;$('i_b').disabled=false}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){assinar();pinta();previa()}});
 
 // ---------- Início ----------
 const csvTxt=rs=>{const q=s=>{s=String(s??'');if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'};
- return'\ufeffData;Descrição;Tipo;Categoria;Pagamento;Parcela;Valor\r\n'+[...rs].sort((a,b)=>a.data<b.data?-1:1).map(g=>[g.data.split('-').reverse().join('/'),q(g.desc),entra(g)?'Entrada':'Gasto',q(g.cat),q(g.pag),q(g.parc?'parcela '+g.parc:''),(g.v/100).toFixed(2).replace('.',',')].join(';')).join('\r\n')};
+ return'\ufeffData;Descrição;Tipo;Categoria;Pagamento;Parcela;Valor\r\n'+[...rs].sort((a,b)=>a.data<b.data?-1:1).map(g=>[g.data.split('-').reverse().join('/'),q(g.desc),entra(g)?'Entrada':'Gasto',q(g.cat),q(comoPagou(g)),q(g.parc?'parcela '+g.parc:''),(g.v/100).toFixed(2).replace('.',',')].join(';')).join('\r\n')};
 function ligarCsv(salvar){$('csv').hidden=false;$('csv').onclick=async()=>{const r=dados[ver];if(!r?.length)return toast('Não há gastos neste mês.');try{await salvar('gastei-'+ver+'.csv',csvTxt(r))}catch{toast('O arquivo não foi baixado.')}}}
 async function liga(){
  const c=window.claude;
@@ -293,12 +450,13 @@ async function liga(){
   const[db,user]=await Promise.all([c.use('db'),c.use('user')]),uid=await user?.id();clearTimeout(t);
   if(!db||!uid){aviso('Não consegui abrir seus gastos. Entre na sua conta Claude e recarregue a página.');$('lista').innerHTML='';return}
   aviso('');loja=lojaDb(db,uid);
+  c.use('mcp').then(x=>{mcp=x;$('mail').hidden=!x});
   c.use('downloads').then(d=>d&&ligarCsv((filename,data)=>d.save({filename,data})))}
  loja.cfg((x,cache)=>{cfg=x;if(!cache)cfgOk=true;pinta();previa()},falhou);assinar();pinta()}
 const estado=()=>({txt:$('txt').value,ab:$('da').open,tela,ver,busca:$('busca').value,filtro,ed:editando&&{g:editando,x:Object.fromEntries(['d','v','c','t','p'].map(k=>[k,$('e_'+k).value]))}});
 const hot=window.claude?.hot;hot?.snapshot?.(estado);
 const comeca=s=>{if(s?.ver){ver=s.ver;tela=s.tela||'inicio';filtro=s.filtro||'';$('txt').value=s.txt||'';$('busca').value=s.busca||'';if(s.ab)$('da').showModal();if(s.ed)abre(s.ed.g,s.ed.x)}pinta();previa();liga().catch(falhou)};
 hot?.ready?hot.ready(comeca):comeca(hot?.data);
-window.__gastei={ler,parcelas,cents};
+window.__gastei={ler,lerMail,ciclo,parcelas,cents};
 }
 </script></body></html>
