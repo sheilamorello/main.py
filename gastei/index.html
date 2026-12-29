@@ -379,6 +379,9 @@ function lerMail(m){
   const l=(m.plaintextBody||m.snippet||'').trim().split('\n')[0].replace(/\u00a0/g,' '),p=l.split('|').map(x=>x.trim());
   if(p.length>1){const x=p[1].match(/\d[\d.,]*/)?.[0],v=x&&cents(/[.,]\d{1,2}$/.test(x)?x.replace(/[.,](?=.*[.,]\d{1,2}$)/g,'').replace('.',','):x.replace(/[.,]/g,''));if(!v)return null;
    const k=cartoes().find(c=>p[2]&&(norm(p[2]).includes(norm(c.nome))));return{...base,g:1,nome:p[0]||'Sem descrição',v,data:dia,pag:'Crédito',cartao:k?.id||''}}
+  // sem as barras, os três campos chegam grudados: LojaR$ 23,50Cartão
+  const j=l.match(/^(.*?)(\s*)(?:R\$|BRL)\s*(\d{1,3}(?:\.\d{3})+(?:,\d{2})?|\d+(?:[.,]\d{2})?)(\s*)(.*)$/);
+  if(j&&((j[1]&&!j[2])||(j[5]&&!j[4]))){const v=cents(j[3]),k=cartoes().find(c=>norm(j[5]).includes(norm(c.nome)));return v?{...base,g:1,nome:j[1].trim()||'Sem descrição',v,data:dia,pag:'Crédito',cartao:k?.id||''}:null}
   const g=ler(l)[0];return g&&!g.erro?{...base,g:1,nome:g.desc,v:g.v,data:g.data===hoje()?dia:g.data,pag:g.pag,cartao:g.cartao||'',cat:g.cat}:null}
  if(/pagamento da fatura.*(realizado|confirmado)/.test(a)){const v=real(t);return v?{...base,nome:'Fatura '+(m.nome||'do cartão'),v,data:dia,tipo:'fatura',pago:true}:null}
  if(/parcelad|debito automatico|extrato|atraso|direto no seu|ainda nao foi paga/.test(a+' '+n.slice(0,200)))return null;
