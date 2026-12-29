@@ -375,10 +375,10 @@ const doCartao=s=>{const m=s.match(/[•*xX]{2,}\s*(\d{4,5})/);return m&&cartoes
 function lerMail(m){
  const vazio=/formato texto\. Por favor altere/.test(m.plaintextBody||''),bruto=((m.snippet||'')+'\n'+(vazio?'':m.plaintextBody||'')).replace(/[*|]/g,' ').replace(/https?:\/\/\S+/g,' '),t=bruto.replace(/\s+/g,' '),n=norm(t);
  const as=m.subject||'',a=norm(as),de=String(m.sender||'').toLowerCase(),dia=iso(new Date(m.date)),base={ids:[m.id],de};
- if(/^gastei\b/.test(a)){ // aviso enviado pelo Atalhos do iPhone: loja | valor | cartão
+ if(/^gastei\b/.test(a)){ // aviso enviado pelo Atalhos do iPhone: cartão | valor | loja (ou na ordem inversa)
   const l=(m.plaintextBody||m.snippet||'').trim().split('\n')[0].replace(/\u00a0/g,' '),p=l.split('|').map(x=>x.trim());
   if(p.length>1){const x=p[1].match(/\d[\d.,]*/)?.[0],v=x&&cents(/[.,]\d{1,2}$/.test(x)?x.replace(/[.,](?=.*[.,]\d{1,2}$)/g,'').replace('.',','):x.replace(/[.,]/g,''));if(!v)return null;
-   const k=cartoes().find(c=>p[2]&&(norm(p[2]).includes(norm(c.nome))));return{...base,g:1,nome:p[0]||'Sem descrição',v,data:dia,pag:'Crédito',cartao:k?.id||''}}
+   const ach=x=>cartoes().find(c=>x&&norm(x).includes(norm(c.nome))),fim=!ach(p[0])&&ach(p[2]),k=fim||ach(p[0]);return{...base,g:1,nome:(fim?p[0]:p[2])||'Sem descrição',v,data:dia,pag:'Crédito',cartao:k?.id||''}}
   // sem as barras, os três campos chegam grudados: LojaR$ 23,50Cartão
   const j=l.match(/^(.*?)(\s*)(?:R\$|BRL)\s*(\d{1,3}(?:\.\d{3})+(?:,\d{2})?|\d+(?:[.,]\d{2})?)(\s*)(.*)$/);
   if(j&&((j[1]&&!j[2])||(j[5]&&!j[4]))){const v=cents(j[3]),k=cartoes().find(c=>norm(j[5]).includes(norm(c.nome)));return v?{...base,g:1,nome:j[1].trim()||'Sem descrição',v,data:dia,pag:'Crédito',cartao:k?.id||''}:null}
