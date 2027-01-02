@@ -45,6 +45,7 @@ dialog label{display:block;margin-top:12px;font-weight:600}dialog .f{font-weight
 .box{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}.box .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.box p{margin-top:4px}
 .it{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}.it .row{border:0}.it>button:last-child{flex:none;padding:0 12px;font-size:15px}.late{color:var(--bad)!important;font-weight:600}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}#vence{width:100%;text-align:left;margin-top:14px;padding:12px 16px}
+#abas{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}#abas button{font-size:15px}#abas [aria-pressed=true]{background:var(--key);color:var(--onkey)}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #di{width:min(560px,calc(100vw - 24px));max-height:88vh}.im{border-top:1px solid var(--line);padding:12px 0}.im .h{display:flex;gap:10px;align-items:center;margin:0}.im .h input{width:24px;height:24px;flex:none;accent-color:var(--key)}.im .duo{margin-top:8px}.im small{display:block;color:var(--mut);font-size:14px;font-weight:400;overflow-wrap:anywhere}
 </style></head><body>
@@ -58,19 +59,20 @@ dialog label{display:block;margin-top:12px;font-weight:600}dialog .f{font-weight
 <p class="lb">Totais</p>
 <div class="t in"><span>💵 Entrou</span><b id="ne">…</b></div>
 <div class="t"><span>💸 Gastei</span><b id="nm">…</b></div>
-<button class="t" id="tv" hidden></button>
+<div id="tv"></div>
 <div id="per"><div>Hoje<b id="nh">…</b></div><div>Nesta semana<b id="ns">…</b></div></div>
 <button id="vence" hidden></button><button id="vence2" class="t" style="margin-top:10px" hidden></button>
 <p class="lb">Categorias</p><div id="cats"></div>
 </section>
 <section id="v_lista" hidden>
+<div id="abas" role="group" aria-label="O que mostrar"></div><div class="box" id="vr" style="margin-top:14px" hidden></div>
 <div class="tools"><input class="f" id="busca" type="search" placeholder="Buscar neste mês" aria-label="Buscar neste mês"><button id="csv" hidden>Baixar CSV</button></div>
 <button id="tf" hidden style="margin-top:10px"></button>
 <div id="lista"></div></section>
 <section id="v_contas" hidden>
 <div class="btns" style="margin-top:22px"><button class="ok" id="mail" hidden>Buscar no meu e-mail</button><button id="nconta">Nova conta</button></div>
 <div id="contas"></div>
-<p class="lb">Vale-alimentação e refeição</p><div id="vales"></div><button id="nvale">Novo vale</button>
+<div id="vales"></div>
 <p class="lb">Cartões de crédito</p><div id="cartoes"></div><button id="ncartao">Novo cartão</button>
 </section>
 <section id="v_analise" hidden><div id="lim" style="margin-top:28px"></div><div id="rep"></div><div id="cmp"></div></section>
@@ -160,11 +162,17 @@ const catDe=d=>{const n=norm(d).trim(),a=cfg.aprendidas;
  let best='Outros',len=0;
  for(const[k,r]of Object.entries(CATS))if(r){const m=n.match(new RegExp('(?:^|[^a-z0-9])('+r+')(?![a-z0-9])'));if(m&&m[1].length>len){best=k;len=m[1].length}}
  return best};
-const todosCart=()=>dados['cartoes/lista']||[],cartoes=()=>todosCart().filter(c=>!c.vale),vales=()=>todosCart().filter(c=>c.vale);
+const todosCart=()=>dados['cartoes/lista']||[],cartoes=()=>todosCart().filter(c=>!c.vale),
+ VALES=[['alimentacao','Pluxee Alimentação'],['refeicao','Pluxee Refeição']],
+ // os dois vales existem desde o começo, mesmo sem saldo cadastrado
+ vales=()=>{if(!dados['cartoes/lista'])return[];const l=todosCart().filter(c=>c.vale);if(!l.some(c=>c.tipo==='unico'))for(const[tipo,nome]of VALES)if(!l.some(c=>c.tipo===tipo))l.push({id:'vale-'+tipo,vale:true,novo:true,tipo,nome});
+  return l.sort((a,b)=>a.tipo<b.tipo?-1:a.tipo>b.tipo?1:0)},
+ // nome mais longo primeiro: Itaú Pão de Açúcar não pode virar Itaú
+ acha=(l,t)=>[...l].sort((a,b)=>b.nome.length-a.nome.length).find(c=>t&&norm(t).includes(norm(c.nome)));
 const MARCA='sodexo|pluxee|alelo|vr|va|vale(?:[ -](?:alimentacao|refeicao))?',tipoVale=n=>/refeicao|\bvr\b/.test(n)?'refeicao':/alimentacao|\bva\b/.test(n)?'alimentacao':'';
 // sem dizer qual vale: comida pronta sai do refeição, o resto do alimentação
 const qualVale=(t,cat)=>{const n=norm(t),l=vales(),k=tipoVale(n)||(cat==='Comer fora'?'refeicao':'alimentacao');return l.find(c=>n.includes(norm(c.nome)))||l.find(c=>c.tipo===k)||l.find(c=>c.tipo==='unico')||(tipoVale(n)?undefined:l[0])};
-const pagCom=(t,cat)=>{const c=cartoes().find(c=>t&&norm(t).includes(norm(c.nome)));if(c)return{pag:'Crédito',cartao:c.id};
+const pagCom=(t,cat)=>{const c=acha(cartoes(),t);if(c)return{pag:'Crédito',cartao:c.id};
  if(vales().some(c=>norm(t||'').includes(norm(c.nome)))||new RegExp('\\b(?:'+MARCA+'|alimentacao|refeicao)\\b').test(norm(t||'')))return{pag:'Vale',cartao:qualVale(t,cat)?.id||''};return{pag:'Crédito',cartao:''}};
 const NUM='\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?';
 const cents=s=>{s=s.trim().replace(/^r\$\s*/i,'');if(!new RegExp('^(?:'+NUM+')$').test(s))return null;
@@ -189,7 +197,7 @@ function ler1(orig){
  if(m=tira(/\b(?:em )?(\d{1,2}) ?(?:x\b|vezes\b|parcelas\b)(?: de\b)?/)){vezes=+m[1];cada=/ de$/.test(m[0]);if(vezes<1||vezes>48)return{erro:'Dá para parcelar de 1 a 48 vezes'}}
  let vt='';const nv=vales().map(c=>norm(c.nome).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).sort((a,b)=>b.length-a.length);
  for(let q;q=tira(new RegExp('\\b(?:n[oa] |com (?:[oa] )?|pelo )?(?:cartao )?(?:d[oa] )?(?:'+[...nv,MARCA].join('|')+')(?: (?:alimentacao|refeicao))?(?![a-z0-9])'));){vt+=' '+q[0];pag='Vale'}
- if(!pag)for(const c of cartoes()){const n=norm(c.nome).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');if(n&&tira(new RegExp('\\b(?:no |na |com )?(?:cartao |credito )*(?:do |da )?'+n+'(?![a-z0-9])'))){cartao=c.id;tira(/\b(?:no |com )?(?:cartao(?: de)? ?)?(?:credito|cartao)\b/);pag='Crédito';break}}
+ if(!pag)for(const c of cartoes().sort((a,b)=>b.nome.length-a.nome.length)){const n=norm(c.nome).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');if(n&&tira(new RegExp('\\b(?:no |na |com )?(?:cartao |credito )*(?:do |da )?'+n+'(?![a-z0-9])'))){cartao=c.id;tira(/\b(?:no |com )?(?:cartao(?: de)? ?)?(?:credito|cartao)\b/);pag='Crédito';break}}
  if(!pag)for(const[r,p]of[[/\b(?:(?:n[oa]|com|de|por) )?pix\b/,'Pix'],[/\b(?:no |com )?(?:cartao (?:de )?)?debito\b/,'Débito'],[/\b(?:no |com )?(?:cartao (?:de )?)?credito\b/,'Crédito'],[/\b(?:no |com )?cartao\b/,'Crédito'],[/\b(?:em |com |no )?dinheiro\b/,'Dinheiro'],[/\b(?:no |por )?boleto\b/,'Boleto']])if(tira(r)){pag=p;break}
  if(m=tira(/\b(\d+) reais e (\d{1,2})(?: centavos)?\b/))v=m[1]*100+ +m[2];
  else if(m=tira(/\b(\d+(?:[.,]\d+)?) mil(?: reais)?\b/))v=Math.round(parseFloat(m[1].replace(',','.'))*1e5);
@@ -237,7 +245,7 @@ let ver=mesDe(hoje()),tela='inicio',filtro='',editando=null;
 const aviso=s=>{$('aviso').textContent=s||'';$('aviso').hidden=!s};
 const falhou=e=>{aviso(e?.code==='quota_exceeded'?'O espaço acabou. Apague alguns gastos antigos para continuar anotando.':'A conexão com os seus gastos caiu. Recarregue a página para continuar.')};
 function assinar(){
- if(!loja)return;const h=hoje(),quer=new Set([mesDe(h),mesDe(plusM(h.slice(0,8)+'01',-1)),ver,mAnt(ver),mAnt(ver,2),'cartoes/lista',mesDe(h)+'/contas',mAnt(mesDe(h))+'/contas',mAnt(mesDe(h),-1)+'/contas',ver+'/contas',mAnt(ver)+'/contas',...vales().flatMap(c=>{const l=[];for(let m=mesDe(c.em);m<=mesDe(h)&&l.length<24;m=mAnt(m,-1))l.push(m);return l})]);
+ if(!loja)return;const h=hoje(),quer=new Set([mesDe(h),mesDe(plusM(h.slice(0,8)+'01',-1)),ver,mAnt(ver),mAnt(ver,2),'cartoes/lista',mesDe(h)+'/contas',mAnt(mesDe(h))+'/contas',mAnt(mesDe(h),-1)+'/contas',ver+'/contas',mAnt(ver)+'/contas',...vales().filter(c=>!c.novo).flatMap(c=>{const l=[];for(let m=mesDe(c.em);m<=mesDe(h)&&l.length<24;m=mAnt(m,-1))l.push(m);return l})]);
  for(const m in subs)if(!quer.has(m)){clearTimeout(pend[m]);subs[m]();delete subs[m];delete dados[m]}
  for(const m of quer)if(!subs[m]){
   subs[m]=()=>{};
@@ -263,18 +271,22 @@ function pinta(){
  txt('ns',at&&ant?brl(soma(saidas([...ant,...at]).filter(g=>g.data>=ini&&g.data<=h))):'…');
  const rs=dados[ver];
  if(!rs){for(const i of['sd','ne','nm'])txt(i,'…');for(const i of['lista','cats','lim','rep','cmp'])$(i).innerHTML='';return}
- const gs=saidas(rs),tot=soma(gs),ent=soma(rs.filter(g=>entra(g)&&!noVale(g))),nv=soma(rs.filter(g=>noVale(g)&&!entra(g)));
- $('tv').hidden=!vales().length&&!nv;$('tv').innerHTML=`<span>🍴 Gastei no vale${ver===mh?vales().map(c=>{const q=saldoVale(c);return`<small>${esc(c.nome)}: ${q===null?'…':'saldo de '+brl(q)}</small>`}).join(''):''}</span><b>${brl(nv)}</b>`;
+ const gs=saidas(rs),tot=soma(gs),ent=soma(rs.filter(g=>entra(g)&&!noVale(g)));
+ const gv=id=>soma(rs.filter(g=>noVale(g)&&!entra(g)&&g.cartao===id)),ehVale=f=>f.startsWith('v:')&&f.slice(2);
+ $('tv').innerHTML=vales().map(c=>{const q=saldoVale(c);return`<button class="t" data-fv="${esc(c.id)}"><span>${c.tipo==='refeicao'?'🍽️':'🛒'} ${esc(c.nome)}<small>${c.novo?'Saldo não cadastrado':q===null?'…':'Saldo de hoje: '+brl(q)}</small></span><b>${brl(gv(c.id))}</b></button>`}).join('');
+ $('abas').innerHTML=[['','Tudo'],...vales().map(c=>['v:'+c.id,c.nome])].map(([k,n])=>`<button data-f="${esc(k)}" aria-pressed="${filtro===k}">${esc(n)}</button>`).join('');
+ const va=vales().find(c=>c.id===ehVale(filtro)),vq=va&&saldoVale(va);
+ $('vr').hidden=!va;$('vr').innerHTML=va?`<div class="top"><h2>${esc(va.nome)}</h2><b>${brl(gv(va.id))}</b></div><p class="mut">Gasto em ${nomeMes(ver).split(' ')[0].toLowerCase()}. ${va.novo?'Saldo não cadastrado.':vq===null?'':'Saldo de hoje: '+brl(vq)+'.'}</p><div class="btns"><button data-ev="${esc(va.id)}">${va.novo?'Cadastrar saldo':'Editar ou acertar saldo'}</button></div>`:'';
  txt('sd',brl(ent-tot));$('sd').className=ent<tot?'neg':'';txt('ne',brl(ent));txt('nm',brl(tot));
  const pc={};gs.forEach(g=>pc[g.cat]=(pc[g.cat]||0)+(+g.v||0));
  const ord=Object.entries(pc).sort((x,y)=>y[1]-x[1]),mx=ord[0]?.[1]||1,nomes=Object.keys(CATS);
  $('cats').innerHTML=ord.map(([c,v])=>`<button class="cat" data-c="${esc(c)}"><i style="width:${Math.max(4,v/mx*100)}%;background:var(--c${Math.max(0,nomes.indexOf(c))%5})"></i><span>${EMO[c]||'📦'} ${esc(c)}</span><b>${brl(v)}</b></button>`).join('')||'<p class="empty">Nada anotado neste mês. Toque no + e escreva do jeito que você falaria.</p>';
  // lista
  const b=norm($('busca').value).trim();
- const vis=rs.filter(g=>(!filtro||(filtro==='Vale'?noVale(g):g.cat===filtro&&!noVale(g)))&&(!b||norm([g.desc,g.cat,comoPagou(g)].join(' ')).includes(b))).sort((x,y)=>x.data<y.data?1:x.data>y.data?-1:(y.em||0)-(x.em||0));
- $('tf').hidden=!filtro;txt('tf','Só '+(filtro==='Vale'?'o vale':filtro)+'. Ver tudo');
+ const vis=rs.filter(g=>(!filtro||(ehVale(filtro)?noVale(g)&&g.cartao===ehVale(filtro):g.cat===filtro&&!noVale(g)))&&(!b||norm([g.desc,g.cat,comoPagou(g)].join(' ')).includes(b))).sort((x,y)=>x.data<y.data?1:x.data>y.data?-1:(y.em||0)-(x.em||0));
+ $('tf').hidden=!filtro||!!va;txt('tf','Só '+filtro+'. Ver tudo');
  let html='',ult='';
- for(const g of vis){if(g.data!==ult){ult=g.data;const sd=soma(saidas(vis.filter(x=>x.data===ult)));html+=`<h3 class="lb"><span>${esc(nomeDia(ult))}</span><span>${sd?brl(sd):''}</span></h3>`}
+ for(const g of vis){if(g.data!==ult){ult=g.data;const dd=vis.filter(x=>x.data===ult),sd=soma(va?dd.filter(g=>!entra(g)):saidas(dd));html+=`<h3 class="lb"><span>${esc(nomeDia(ult))}</span><span>${sd?brl(sd):''}</span></h3>`}
   html+=`<button class="row" data-id="${esc(g.id)}"><span class="e">${EMO[g.cat]||'📦'}</span><span>${esc(g.desc)}<small>${esc([g.cat,comoPagou(g),g.parc&&'parcela '+g.parc].filter(Boolean).join(', '))}</small></span><b${entra(g)?' class="pos"':''}>${entra(g)?'+':''}${brl(+g.v||0)}</b></button>`}
  $('lista').innerHTML=html||`<p class="empty">${rs.length?'Nada encontrado com esse filtro.':'Nada anotado neste mês.'}</p>`;
  // análise
@@ -290,12 +302,12 @@ function pinta(){
   $('cmp').innerHTML=`<h2 style="margin-top:34px">Comparado com ${nomeMes(mp).split(' ')[0].toLowerCase()}</h2>`+(cm?(ver===mh?`<p class="mut">Os dois meses até o dia ${D}.</p>`:'')+cm:'<p class="empty">Não há gastos no mês anterior para comparar.</p>')}
  else $('cmp').innerHTML=''}
 // saldo informado + créditos que caíram depois - gastos lançados depois
-function saldoVale(c){const h=hoje();let s=c.saldo;
+function saldoVale(c){if(c.novo)return null;const h=hoje();let s=c.saldo;
  for(let m=mesDe(c.em),i=0;m<=mesDe(h)&&i<24;m=mAnt(m,-1),i++){if(!dados[m])return null;
   if(c.credito&&c.dia){const d=diaEm(m,c.dia);if(d>c.em&&d<=h)s+=c.credito}
   for(const g of dados[m])if(noVale(g)&&g.cartao===c.id&&g.data<=h&&(g.data>c.em||g.data===c.em&&(g.em||0)>c.hora))s+=entra(g)?g.v:-g.v}
  return s}
-const comoPagou=g=>todosCart().find(c=>c.id===g.cartao)?.nome||g.pag;
+const comoPagou=g=>[...cartoes(),...vales()].find(c=>c.id===g.cartao)?.nome||g.pag;
 const diaMes=s=>s.slice(8)+'/'+s.slice(5,7);
 const diaEm=(m,d)=>m+'-'+p2(Math.min(d,new Date(+m.slice(0,4),+m.slice(5),0).getDate()));
 // compras do dia do fechamento em diante caem na fatura seguinte
@@ -311,11 +323,11 @@ function pintaContas(h,mh){
  $('contas').innerHTML=`<p class="lb"><span>Vencem em ${nomeMes(ver).split(' ')[0].toLowerCase()}</span></p>`+(l.length?`<div class="t"><span>A pagar</span><b>${brl(ab)}</b></div>${pg?`<p class="mut" style="padding:0 16px 6px">Já pago: ${brl(pg)}</p>`:''}`:'<p class="empty">Nenhuma conta neste mês. Adicione uma ou busque no e-mail.</p>')+
  l.map(c=>`<div class="it"><button class="row" data-id="${esc(c.id)}"><span>${esc(c.nome)}<small class="${!c.pago&&c.venc<h?'late':''}">${c.pago?'Paga, vencia':c.venc<h?'Venceu':c.venc===h?'Vence hoje,':'Vence'} ${diaMes(c.venc)}${c.tipo==='fatura'?', fatura de cartão':''}</small></span><b>${c.v?brl(c.v):'sem valor'}</b></button><button data-pg="${esc(c.id)}">${c.pago?'Desfazer':'Paguei'}</button></div>`).join('')+
  (falta.length?`<p class="lb">Vieram no mês passado e ainda não estão aqui</p>`+falta.map(c=>`<div class="it"><button class="row" data-ft="${esc(c.id)}"><span>${esc(c.nome)}<small>Venceu ${diaMes(c.venc)}${c.v?', '+brl(c.v):''}</small></span></button><button data-ft="${esc(c.id)}">Adicionar</button></div>`).join(''):'');
- $('vales').innerHTML=vales().map(c=>{const q=saldoVale(c);return`<div class="box"><div class="top"><h2>${esc(c.nome)}</h2><b class="${q<0?'late':''}">${q===null?'…':brl(q)}</b></div><p class="mut">Saldo de hoje.${c.credito&&c.dia?` Caem ${brl(c.credito)} todo dia ${c.dia}.`:''}</p><div class="btns"><button data-ev="${esc(c.id)}">Editar ou acertar saldo</button></div></div>`}).join('')||'<p class="empty">O vale fica separado do seu dinheiro. Cadastre e escreva: mercado 130 no Sodexo.</p>';
+ $('vales').innerHTML=vales().map(c=>{const q=saldoVale(c);return`<p class="lb">${{alimentacao:'Vale-alimentação',refeicao:'Vale-refeição'}[c.tipo]||'Vale'}</p><div class="box"><div class="top"><h2>${esc(c.nome)}</h2><b class="${q<0?'late':''}">${c.novo?'':q===null?'…':brl(q)}</b></div><p class="mut">${c.novo?'Cadastre o saldo que aparece hoje no app do cartão.':`Saldo de hoje.${c.credito&&c.dia?` Caem ${brl(c.credito)} todo dia ${c.dia}.`:''}`}</p><div class="btns"><button data-ev="${esc(c.id)}">${c.novo?'Cadastrar saldo':'Editar ou acertar saldo'}</button><button data-fv="${esc(c.id)}">Ver gastos</button></div></div>`}).join('');
  const ks=dados['cartoes/lista'],tres=[ver,mAnt(ver),mAnt(ver,2)].map(m=>dados[m]);
  $('cartoes').innerHTML=!ks||tres.some(x=>!x)?'<p class="empty">Carregando…</p>':ks.filter(k=>!k.vale).map(k=>{
   const z=ciclo(k,ver),v=soma(saidas(tres.flat()).filter(g=>g.cartao===k.id&&g.data>=z.de&&g.data<=z.ate));
-  const ft=cs.find(c=>c.tipo==='fatura'&&c.v&&norm(c.nome).includes(norm(k.nome))),dif=ft?ft.v-v:0;
+  const ft=cs.find(c=>c.tipo==='fatura'&&c.v&&acha(cartoes(),c.nome)?.id===k.id),dif=ft?ft.v-v:0;
   return `<div class="box"><div class="top"><h2>${esc(k.nome)}</h2><b>${brl(v)}</b></div><p class="mut">Anotado na fatura que vence ${diaMes(z.vence)}, com compras de ${diaMes(z.de)} a ${diaMes(z.ate)}.</p>${k.limite?`<span class="bar${v>k.limite?' over':''}"><i style="width:${Math.min(100,v/k.limite*100)}%"></i></span><p class="mut">Limite de ${brl(k.limite)}</p>`:''}${ft?`<p>A fatura veio em <b>${brl(ft.v)}</b>. ${dif>0?`Faltam ${brl(dif)} sem anotar.`:dif<0?`Você anotou ${brl(-dif)} a mais.`:'Bate com o que você anotou.'}</p>`:''}<div class="btns">${dif>0?`<button data-dif="${esc(k.id)}">Anotar a diferença</button>`:''}<button data-ed="${esc(k.id)}">Editar cartão</button></div></div>`}).join('')||'<p class="empty">Cadastre um cartão e escreva o nome dele ao anotar: mercado 130 no Nubank.</p>'}
 function previa(){
  const s=$('txt').value.trim();if(!s){$('prev').textContent='Pode juntar vários com vírgula: mercado 130, uber 23,50 ontem. Também vale tênis 600 em 3x no crédito ou recebi 200 da Ana.';return}
@@ -343,8 +355,8 @@ $('tf').onclick=()=>{filtro='';pinta()};
 $('cats').onclick=e=>{const b=e.target.closest('.cat');if(b){filtro=b.dataset.c;$('busca').value='';vai('lista')}};
 $('e_c').innerHTML=Object.keys(CATS).map(c=>`<option value="${c}">${EMO[c]} ${c}</option>`).join('');
 const campo=c=>(c/100).toLocaleString('pt-BR',{minimumFractionDigits:2});
-const opPag=()=>$('e_p').innerHTML='<option value="">Não informado</option>'+PAGS.map(c=>`<option>${c}</option>`).join('')+todosCart().map(c=>`<option value="c:${esc(c.id)}">${esc(c.nome)}</option>`).join('');
-function abre(g,vals){editando=g;opPag();const x=vals||{d:g.desc,v:campo(g.v),c:g.cat,t:g.data,p:todosCart().some(c=>c.id===g.cartao)?'c:'+g.cartao:g.pag||''};for(const k in x)$('e_'+k).value=x[k];$('e_e').textContent='';$('dg').showModal()}
+const opPag=()=>$('e_p').innerHTML='<option value="">Não informado</option>'+PAGS.map(c=>`<option>${c}</option>`).join('')+[...cartoes(),...vales()].map(c=>`<option value="c:${esc(c.id)}">${esc(c.nome)}</option>`).join('');
+function abre(g,vals){editando=g;opPag();const x=vals||{d:g.desc,v:campo(g.v),c:g.cat,t:g.data,p:[...cartoes(),...vales()].some(c=>c.id===g.cartao)?'c:'+g.cartao:g.pag||''};for(const k in x)$('e_'+k).value=x[k];$('e_e').textContent='';$('dg').showModal()}
 $('lista').onclick=e=>{const b=e.target.closest('.row'),g=b&&dados[ver].find(x=>x.id===b.dataset.id);if(g)abre(g)};
 $('e_n').onclick=()=>$('dg').close();$('l_n').onclick=()=>$('dl').close();$('dg').onclose=()=>editando=null;
 $('ef').onsubmit=async e=>{e.preventDefault();const g=editando,v=cents($('e_v').value),data=$('e_t').value,desc=$('e_d').value.trim()||'Sem descrição',cat=$('e_c').value;
@@ -392,11 +404,12 @@ $('cartoes').onclick=semErro(async e=>{const x=e.target.dataset,k=cartoes().find
 
 // ---------- Vales ----------
 let vale=null,valeAntes='';
-function abreVale(c){if(!loja)return;vale=c;const q=c.id?saldoVale(c):null;if(c.id&&q===null)return toast('Ainda estou carregando o saldo.');valeAntes=c.id?campo(q):'';$('v_n').value=c.nome||'';$('v_k').value=c.tipo||'alimentacao';$('v_s').value=valeAntes;$('v_c').value=c.credito?campo(c.credito):'';$('v_d').value=c.dia||'';$('v_x').hidden=!c.id;$('v_e').textContent='';$('dv').showModal()}
-$('nvale').onclick=()=>abreVale({});$('v_f').onclick=()=>$('dv').close();
-$('vales').onclick=e=>{const c=vales().find(c=>c.id===e.target.dataset.ev);if(c)abreVale(c)};
-$('tv').onclick=()=>{filtro='Vale';$('busca').value='';vai('lista')};
-$('vf').onsubmit=e=>{e.preventDefault();semErro(async()=>{const nome=$('v_n').value.trim(),ss=$('v_s').value.trim(),sc=$('v_c').value.trim(),sd=$('v_d').value.trim(),credito=sc?cents(sc):0,dia=sd?+sd:0,mudou=!vale.id||ss!==valeAntes,saldo=cents(ss);
+function abreVale(c){if(!loja)return;vale=c;const q=saldoVale(c);if(!c.novo&&q===null)return toast('Ainda estou carregando o saldo.');valeAntes=c.novo?'':campo(q);$('v_n').value=c.nome||'';$('v_k').value=c.tipo||'alimentacao';$('v_s').value=valeAntes;$('v_c').value=c.credito?campo(c.credito):'';$('v_d').value=c.dia||'';$('v_x').hidden=!!c.novo;$('v_e').textContent='';$('dv').showModal()}
+$('v_f').onclick=()=>$('dv').close();
+$('vales').onclick=$('vr').onclick=e=>{const c=vales().find(c=>c.id===e.target.dataset.ev);if(c)abreVale(c);else if(e.target.dataset.fv)$('tv').onclick(e)};
+$('tv').onclick=e=>{const b=e.target.closest('[data-fv]');if(b){filtro='v:'+b.dataset.fv;$('busca').value='';vai('lista')}};
+$('abas').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filtro=b.dataset.f;pinta()}};
+$('vf').onsubmit=e=>{e.preventDefault();semErro(async()=>{const nome=$('v_n').value.trim(),ss=$('v_s').value.trim(),sc=$('v_c').value.trim(),sd=$('v_d').value.trim(),credito=sc?cents(sc):0,dia=sd?+sd:0,mudou=vale.novo||ss!==valeAntes,saldo=cents(ss);
  if(!nome)return $('v_e').textContent='Dê um nome para o vale.';if(mudou&&saldo===null)return $('v_e').textContent='Confira o saldo. Exemplo: 850,00';if(sc&&!credito)return $('v_e').textContent='Confira quanto cai por mês. Exemplo: 900';
  if(!!credito!==!!dia)return $('v_e').textContent='Preencha o valor que cai e o dia, ou deixe os dois vazios.';if(dia&&!(Number.isInteger(dia)&&dia>=1&&dia<=31))return $('v_e').textContent='O dia vai de 1 a 31.';
  await loja.put('cartoes/lista',vale.id||novoId(),{vale:true,nome,tipo:$('v_k').value,credito,dia,...(mudou?{saldo,em:hoje(),hora:Date.now()}:{saldo:vale.saldo,em:vale.em,hora:vale.hora})});$('dv').close();toast('Vale salvo.')},'v_e')()};
@@ -433,7 +446,7 @@ function lerMail(m){
  if(/recibo|comprovante|compra|pagamento realizado|pagamento confirmado|pedido confirmado/.test(a)){
   const v=real(t);if(!v)return null;let nome=m.nome||de,data=dia,cat='';
   const linhas=bruto.split('\n').map(x=>x.trim()).filter(Boolean);
-  if(/apple\.com$/.test(de)){const i=linhas.findIndex((x,j)=>j>0&&/^Conta Apple:/.test(x));if(i>0&&linhas[i+1])nome=linhas[i+1];cat=catDe(nome);if(cat==='Outros')cat='Assinaturas';
+  if(/apple\.com$/.test(de)){const i=linhas.findIndex((x,j)=>j>0&&/^Conta Apple:/.test(x));const it=i>0&&linhas.slice(i+1).find(x=>!x.includes('@'));if(it)nome=it.replace(/\s+(?:Renova.se em|R\$).*$/i,'').trim()||nome;cat=catDe(nome);if(cat==='Outros')cat='Assinaturas';
    const d=n.match(/(\d{1,2}) de ([a-z]+) de (\d{4})/),q=d?MES.indexOf(d[2]):-1;if(q>=0)data=d[3]+'-'+p2(q+1)+'-'+p2(d[1])}
   const s=linhas.map(x=>x.match(/^Shopping:\s*(.+)/)?.[1]).find(Boolean);if(s&&/estacionamento/.test(n)){nome='Estacionamento '+s;cat='Transporte'}
   const k=doCartao(t);return{...base,g:1,nome:nome.slice(0,80),v,data,pag:/mastercard|visa|elo |american express|credito/.test(n)?'Crédito':/\bpix\b/.test(n)?'Pix':'',cartao:k,cat}}
